@@ -51,6 +51,11 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /uploads/", s.handleUploads)
 
 	s.mux.HandleFunc("GET /admin/", s.handleAdminPage)
+	// Unauthenticated by necessity: both exist only for the window before
+	// a password is set, and handleSetup refuses once one is.
+	s.mux.HandleFunc("GET /admin/api/setup-status", s.handleSetupStatus)
+	s.mux.HandleFunc("POST /admin/api/setup", s.handleSetup)
+
 	s.mux.HandleFunc("POST /admin/login", s.handleLogin)
 	s.mux.HandleFunc("POST /admin/logout", s.handleLogout)
 
