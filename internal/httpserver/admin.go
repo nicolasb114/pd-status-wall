@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"os"
@@ -68,6 +69,82 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 	s.clearSession(w, r)
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// --- First-run setup ---
+
+// handleSetupStatus says whether an admin password has been chosen yet.
+// It is readable without authentication because the login screen needs it
+// before anyone can authenticate; it discloses only whether this instance
+// has been claimed.
+func (s *Server) handleSetupStatus(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]bool{
+		"setup_required": s.store.Get().AdminPasswordHash == "",
+	})
+}
+
+// handleSetup sets the first admin password and signs that person in.
+//
+// It must only ever work while no password exists. Were it to run against
+// a configured instance it would be an unauthenticated password reset -
+// which is why the check happens here against stored state rather than
+// relying on the UI to stop offering it.
+func (s *Server) handleSetup(w http.ResponseWriter, r *http.Request) {
+	if s.store.Get().AdminPasswordHash != "" {
+		writeError(w, http.StatusConflict,
+			"an admin password is already set - sign in instead")
+		return
+	}
+
+	var body struct {
+		Password string `json:"password"`
+		Confirm  string `json:"confirm"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	if len(body.Password) < 8 {
+		writeError(w, http.StatusBadRequest, "password must be at least 8 characters")
+		return
+	}
+	if body.Password != body.Confirm {
+		writeError(w, http.StatusBadRequest, "the two passwords don't match")
+		return
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(body.Password), bcrypt.DefaultCost)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to hash password")
+		return
+	}
+
+	// Re-check inside the update: two people hitting setup at once must
+	// not both succeed, and the later one must not overwrite the first.
+	claimed := false
+	err = s.store.Update(func(cfg *model.Config) {
+		if cfg.AdminPasswordHash != "" {
+			return
+		}
+		if cfg.AdminUsername == "" {
+			cfg.AdminUsername = "admin"
+		}
+		cfg.AdminPasswordHash = string(hash)
+		claimed = true
+	})
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to save: "+err.Error())
+		return
+	}
+	if !claimed {
+		writeError(w, http.StatusConflict,
+			"an admin password is already set - sign in instead")
+		return
+	}
+
+	log.Printf("admin password set from %s", r.RemoteAddr)
+	s.newSession(w)
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 

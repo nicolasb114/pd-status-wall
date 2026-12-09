@@ -32,20 +32,48 @@
   function boot() {
     api("/admin/api/config")
       .then(showApp)
-      .catch(function () { showLogin(); });
+      .catch(function () {
+        // Not signed in - but on a fresh install there is nothing to sign
+        // in to yet, so ask which screen this is before showing a login
+        // box nobody has a password for.
+        api("/admin/api/setup-status")
+          .then(function (s) { s.setup_required ? showSetup() : showLogin(); })
+          .catch(showLogin);
+      });
   }
 
-  function showLogin() {
-    $("#login-screen").hidden = false;
-    $("#app-screen").hidden = true;
+  function showScreen(id) {
+    ["setup-screen", "login-screen", "app-screen"].forEach(function (s) {
+      $("#" + s).hidden = s !== id;
+    });
   }
+
+  function showSetup() { showScreen("setup-screen"); }
+  function showLogin() { showScreen("login-screen"); }
 
   function showApp(cfg) {
-    $("#login-screen").hidden = true;
-    $("#app-screen").hidden = false;
+    showScreen("app-screen");
     populateForms(cfg);
     setupNav();
   }
+
+  $("#setup-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var errorEl = $("#setup-error");
+    errorEl.hidden = true;
+    api("/admin/api/setup", {
+      method: "POST",
+      body: JSON.stringify({
+        password: $("#setup-password").value,
+        confirm: $("#setup-confirm").value,
+      }),
+    })
+      .then(boot) // setup signs you in, so this lands straight on the panel
+      .catch(function (err) {
+        errorEl.textContent = err.message || "Could not set the password";
+        errorEl.hidden = false;
+      });
+  });
 
   $("#login-form").addEventListener("submit", function (e) {
     e.preventDefault();

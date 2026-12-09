@@ -127,28 +127,34 @@ won't work here.
 
 ```bash
 pd-status-wall
-# ==============================================================
-#  Admin password generated. Save it now - it will not be shown again.
-#  Username: admin
-#  Password: aB3xk9Qz...
-# ==============================================================
+# First run: open http://localhost:8080/admin to choose an admin password.
 # pd-status-wall listening on http://localhost:8080
 ```
 
-**Copy that password now** — it is shown once. Your browser opens on the
-display automatically; it will say *"Not configured yet"*, which is
-correct at this point.
+Your browser opens on the display automatically. It will say *"Not
+configured yet"*, which is correct at this point.
 
-**4. Connect PagerDuty.** Go to <http://localhost:8080/admin>, sign in as
-`admin` with that password, then under **PagerDuty Connection** paste the
-key, pick your region (US or EU — ask whoever administers the account if
-you're unsure), and save.
+**4. Choose an admin password.** Go to <http://localhost:8080/admin>. On a
+fresh install it asks you to pick a password rather than handing you a
+generated one — nothing to copy out of a terminal, nothing to lose. The
+username is `admin`. You're signed in straight afterwards.
 
-**5. Choose what to show.** Under **Services & Order**, pick the status
+One thing to know if you're putting this on a network rather than a
+laptop: between the first start and you setting that password, anyone who
+can reach the address could set it instead. The app says so on startup
+when it isn't bound to localhost. Set it before you hand the URL out, or
+start it on `LISTEN_ADDR=127.0.0.1:8080` first and rebind once it's
+claimed.
+
+**5. Connect PagerDuty.** Under **PagerDuty Connection**, paste the key,
+pick your region (US or EU — ask whoever administers the account if you're
+unsure), and save.
+
+**6. Choose what to show.** Under **Services & Order**, pick the status
 page to mirror and order its business services. Reload
 <http://localhost:8080> and the wall is live.
 
-**6. Make it yours.** Under **Branding & Theme**, upload a logo and banner,
+**7. Make it yours.** Under **Branding & Theme**, upload a logo and banner,
 set your colours, pick light or dark, and choose how many columns. Under
 **Buttons**, add links like "Report an issue" or an internal runbook.
 

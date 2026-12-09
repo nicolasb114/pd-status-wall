@@ -120,12 +120,24 @@ func main() {
 		}
 	}
 
-	// Ensure there is always a bootstrap admin password so first run isn't
-	// locked out: if none is set and no reset was requested, generate one
-	// and print it once, same as the reset flow.
+	// With no password set, the admin panel asks for one to be chosen
+	// rather than this generating one. Most people install this once, and
+	// a password printed to a terminal is easy to lose - more so now that
+	// a browser opens over that terminal on startup.
+	//
+	// Until someone claims it, anyone who can reach the app could. That is
+	// unremarkable on a laptop and worth saying out loud on a network, so
+	// the warning is louder when the bind address isn't loopback.
 	if s.Get().AdminPasswordHash == "" {
-		if err := resetAdminPassword(s); err != nil {
-			log.Fatalf("failed to generate initial admin password: %v", err)
+		if isLoopback(listenAddr) {
+			log.Printf("First run: open %s/admin to choose an admin password.",
+				displayURL(listenAddr, tlsEnabled))
+		} else {
+			log.Printf("=============================================================")
+			log.Printf(" First run: no admin password is set yet.")
+			log.Printf(" Open %s/admin and choose one now -", displayURL(listenAddr, tlsEnabled))
+			log.Printf(" until you do, anyone who can reach this address can claim it.")
+			log.Printf("=============================================================")
 		}
 	}
 
@@ -269,4 +281,19 @@ func openBrowser(url string) {
 		return
 	}
 	go func() { _ = cmd.Wait() }() // don't leave a zombie behind
+}
+
+// isLoopback reports whether the bind address only accepts connections
+// from this machine, which decides how loudly an unclaimed instance
+// warns about it.
+func isLoopback(listenAddr string) bool {
+	host, _, err := net.SplitHostPort(listenAddr)
+	if err != nil {
+		return false
+	}
+	if host == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }

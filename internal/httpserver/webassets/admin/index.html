@@ -8,7 +8,23 @@
 </head>
 <body>
 
-<div id="login-screen" class="login-screen">
+<div id="setup-screen" class="login-screen" hidden>
+  <form id="setup-form" class="login-card">
+    <h1>Welcome</h1>
+    <p class="muted">Choose an admin password to finish setting up your status wall.</p>
+    <label>Password
+      <input type="password" id="setup-password" autocomplete="new-password" required>
+    </label>
+    <label>Confirm password
+      <input type="password" id="setup-confirm" autocomplete="new-password" required>
+    </label>
+    <p class="hint">At least 8 characters. The username is <code>admin</code>.</p>
+    <button type="submit" class="btn btn-primary btn-block">Set password and continue</button>
+    <p class="error" id="setup-error" hidden></p>
+  </form>
+</div>
+
+<div id="login-screen" class="login-screen" hidden>
   <form id="login-form" class="login-card">
     <h1>Status Video Wall</h1>
     <p class="muted">Sign in to manage settings</p>
